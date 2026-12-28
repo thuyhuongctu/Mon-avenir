@@ -230,6 +230,7 @@ function weekToDate(week: number, weekday: number, mode: WeekMode): string {
 function guessKind(kindRaw: string, room: string, code: string): SessionKind {
   const k = normalize(`${kindRaw} ${room} ${code}`);
   if (/online|truc tuyen|e learning|elearning/.test(k)) return "online";
+  if (/gac thi|coi thi|can bo coi/.test(k)) return "exam";
   if (/khoa luan|huong dan|thuc tap|ngoai ?gio/.test(k)) return "thesis";
   if (/\bbt\b|bai tap|thuc hanh|\bth\b/.test(k)) return "practice";
   return "lecture";
