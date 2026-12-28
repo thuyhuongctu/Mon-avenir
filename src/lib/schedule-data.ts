@@ -1,5 +1,5 @@
 export type CampusId = "vlute" | "ctu";
-export type SessionKind = "lecture" | "practice" | "online" | "advising" | "thesis";
+export type SessionKind = "lecture" | "practice" | "online" | "advising" | "thesis" | "exam";
 export type Role = "gv" | "tg" | "cvht";
 
 export type Course = {
@@ -25,6 +25,8 @@ export type Slot = {
   roomNote?: string;
   weeks?: number[];
   dates?: string[];
+  /** Nhãn thay cho «Tiết …» khi buổi không theo tiết, ví dụ «Ca 5» của lịch gác thi. */
+  periodNote?: string;
   mode: "offline" | "online" | "consult";
 };
 
@@ -121,6 +123,13 @@ export const COURSES: Course[] = [
     code: "KT338",
     name: "Đầu tư quốc tế",
     role: "tg",
+  },
+  {
+    id: "gac-thi-1b",
+    campus: "vlute",
+    code: "GÁC THI",
+    name: "Kết thúc học phần HK1B",
+    role: "gv",
   },
 ];
 
@@ -360,12 +369,71 @@ export const SLOTS: Slot[] = [
   },
 ];
 
+/* Gác thi kết thúc học phần HK1B 2026-2027, theo «KDL - PCCB HK1B NH 2026-2027 GV lần 2»
+ * (Phòng Đào tạo và Đảm bảo chất lượng). Cô đứng tên Cán bộ 1 ở cả 6 ca; Cán bộ 2 bảng
+ * chỉ ghi đơn vị cử. Hai ca có hai học phần thi chung phòng nên gộp thành một buổi, đừng
+ * tách: tách ra thì app báo trùng lịch với chính nó. Giờ ca do cô cung cấp (Ca 1 7h00,
+ * Ca 2 8h30, Ca 3 10h00, Ca 4 13h00, Ca 5 14h30, Ca 6 16h00); giờ kết thúc lấy bằng giờ
+ * bắt đầu ca sau, Ca 6 tạm tính 90 phút. */
+function gacThi(
+  id: string,
+  date: string,
+  ca: number,
+  start: string,
+  end: string,
+  room: string,
+  hocPhan: string,
+  maCa: string,
+  sv: number,
+  canBo2: string,
+): Slot {
+  return {
+    id: `gac-thi-1b-${id}`,
+    courseId: "gac-thi-1b",
+    groupCode: maCa,
+    groupLabel: `${hocPhan} · ${sv} SV`,
+    students: sv,
+    kind: "exam",
+    weekday: new Date(`${date}T00:00:00`).getDay(),
+    periods: [],
+    periodNote: `Ca ${ca}`,
+    start,
+    end,
+    room,
+    roomNote: `Cán bộ 2: ${canBo2} cử`,
+    dates: [date],
+    mode: "offline",
+  };
+}
+
+export const GAC_THI_SLOTS: Slot[] = [
+  gacThi("20-ca5", "2027-02-20", 5, "14:30", "16:00", "C0605",
+    "Kinh tế chính trị Mác - Lênin", "261bT_SH6002_05", 21, "Khoa Công nghệ thông tin"),
+  gacThi("20-ca6", "2027-02-20", 6, "16:00", "17:30", "C0605",
+    "Triết học Mác - Lênin", "261bT_SH5001_05", 21, "Khoa Công nghệ thông tin"),
+  gacThi("21-ca1", "2027-02-21", 1, "07:00", "08:30", "C0204",
+    "Ngữ âm thực hành", "261bT_SH6146_02", 23, "Khoa Cơ khí"),
+  gacThi("21-ca3", "2027-02-21", 3, "10:00", "11:30", "C0603",
+    "Bệnh chó mèo", "261bT_TY1344_05", 20, "Khoa Công nghệ thông tin"),
+  gacThi("21-ca4", "2027-02-21", 4, "13:00", "14:30", "C0604",
+    "Kế toán tài chính 1 (18) + Nhập môn ngành công nghệ ô tô (3)",
+    "261bT_EC1346_02 + 261bT_OT1203_04", 21, "Khoa Công nghệ thông tin"),
+  gacThi("21-ca5", "2027-02-21", 5, "14:30", "16:00", "C0605",
+    "Kỹ thuật chế biến món ăn (1) + Thống kê phép thí nghiệm trong CNTP (20)",
+    "261bT_TP1213_04 + 261bT_TP1338_02", 21, "Khoa Công nghệ thông tin"),
+];
+
+// Gộp vào lịch có sẵn ở đây (không viết thẳng vào SLOTS) để cả khối gác thi nằm một chỗ,
+// hết học kỳ thì bỏ cả khối là xong.
+SLOTS.push(...GAC_THI_SLOTS);
+
 export const KIND_LABEL: Record<SessionKind, string> = {
   lecture: "Lý thuyết",
   practice: "Bài tập",
   online: "Trực tuyến",
   advising: "Sinh hoạt lớp",
   thesis: "Hướng dẫn",
+  exam: "Gác thi",
 };
 
 export const ROLE_LABEL: Record<Role, string> = {

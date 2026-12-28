@@ -33,6 +33,7 @@ export type Occurrence = {
   endMin: number;
   room: string;
   roomNote?: string;
+  periodNote?: string;
   mode: Slot["mode"];
   week?: number;
 };
@@ -78,6 +79,7 @@ function expandSlot(slot: Slot): Occurrence[] {
     endMin: parseMinutes(slot.end),
     room: slot.room,
     roomNote: slot.roomNote,
+    periodNote: slot.periodNote,
     mode: slot.mode,
     week,
   }));
@@ -129,6 +131,7 @@ export function conflictsFor(occ: Occurrence, list: Occurrence[]): Occurrence[] 
 }
 
 export function periodLabel(occ: Occurrence): string {
+  if (occ.periodNote) return occ.periodNote;
   if (occ.slotId === "vlute-kn-t7-bt") return "Ca 3 – 4";
   if (occ.periods.length === 0) return "Theo giờ";
   if (occ.periods.length === 1 && occ.periods[0] === 11) return "Tiết 11";
@@ -187,6 +190,15 @@ export function suggestedTodos(sessions: Occurrence[]): string[] {
   const items: string[] = [];
   const seen = new Set<string>();
   for (const s of sessions) {
+    if (s.kind === "exam") {
+      // Gác thi không soạn bài, không điểm danh lớp mình: chỉ cần nhắc phòng và ca.
+      const gac = `Gác thi ${s.periodNote ?? ""} · phòng ${s.room} (${s.students} SV)`.replace("  ", " ");
+      if (!seen.has(gac)) {
+        seen.add(gac);
+        items.push(gac);
+      }
+      continue;
+    }
     let text: string;
     if (s.kind === "advising") text = `Sinh hoạt lớp ${s.groupCode}`;
     else if (s.kind === "thesis") text = `Liên hệ SV ${s.name.toLowerCase()} · ${s.groupCode}`;
